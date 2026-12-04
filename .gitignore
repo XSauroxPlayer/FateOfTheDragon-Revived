@@ -1,0 +1,18 @@
+# The game, its archives and everything taken from them: never commit them.
+# The playable game is published as a release asset instead.
+I Tre Regni/
+extracted/
+decomp/
+ghidra_project/
+game/
+# third-party codec (Indeo 5), see README "Building"
+deps/
+
+# build output, test runs and scratch files
+wrapper/build/
+dist/
+logs/
+scratch/
+*.zip
+*.rar
+__pycache__/
