@@ -84,7 +84,12 @@ function Get-Traces {
 $before = Get-Traces
 
 $t0 = Get-Date
-$p = Start-Process -FilePath (Join-Path $game "sanguo.exe") -WorkingDirectory $game -PassThru
+# CreateProcess, not ShellExecute: the TRG_* variables above must reach the game, and its window must not be
+# activated (the user may be playing something else meanwhile)
+$si = New-Object System.Diagnostics.ProcessStartInfo (Join-Path $game "sanguo.exe")
+$si.WorkingDirectory = $game
+$si.UseShellExecute = $false
+$p = [System.Diagnostics.Process]::Start($si)
 $list = @()
 foreach ($e in ($Events -split ";" | Where-Object { $_.Trim() })) { $at, $what = $e.Trim() -split ":", 2; $list += [pscustomobject]@{ At = [double]$at; What = $what } }
 foreach ($e in ($list | Sort-Object At)) {

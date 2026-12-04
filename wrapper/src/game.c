@@ -49,6 +49,12 @@ static const Patch patches[] = {
        language gets the plain one, which shows the line as it is. The Italian text has the codes like the English
        one, so the original Italian game showed them: ENGLISHUK (unused) becomes ITALIAN (0x11). */
     { 0x4fd3c8, "83fa17", "83fa11", "movie subtitles: timed for Italian too" },
+    /* The main loop (0x4879e0) runs the game (FUN_00488d30, display mode included) only while 0x6ec154 is set,
+       which only WM_ACTIVATE/WM_ACTIVATEAPP set (FUN_004c8a00); otherwise it waits in WaitMessage. A window not
+       activated at start (a click elsewhere while it starts, a test run) stayed black for ever: the "hung at
+       start" seen once. The game always runs, as it does after a focus loss (present.c does not pass the inactive
+       messages). */
+    { 0x487a15, "743f", "9090", "main loop: run when not activated too" },
 };
 
 static int unhex(const char *s, BYTE *out)

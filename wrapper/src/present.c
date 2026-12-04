@@ -52,11 +52,15 @@ static int (WINAPI *real_GetSystemMetrics)(int);
 static BOOL (WINAPI *real_PeekMessageA)(MSG *, HWND, UINT, UINT, UINT);
 static BOOL (WINAPI *real_GetMessageA)(MSG *, HWND, UINT, UINT);
 static SHORT (WINAPI *real_GetAsyncKeyState)(int);
+static BOOL (WINAPI *real_ShowWindow)(HWND, int);
+static BOOL (WINAPI *real_SetForegroundWindow)(HWND);
+static BOOL (WINAPI *real_BringWindowToTop)(HWND);
 
 int g_fps_limit = 60;
 
 /* Test runs (TRG_TEST_INPUT=1): the mouse is what the posted mouse messages say, never the real one: the cursor
-   position for GetCursorPos and the buttons for GetAsyncKeyState; other keys are up. */
+   position for GetCursorPos and the buttons for GetAsyncKeyState; other keys are up. The window never takes the
+   focus or the front (the user may be playing something else meanwhile): shown without activation, behind. */
 static BOOL g_test_input;
 static POINT g_test_pos;
 static BOOL g_test_buttons[3];
@@ -121,14 +125,15 @@ static void place_window(void)
         AdjustWindowRect(&r, style, FALSE);
         int w = r.right - r.left, h = r.bottom - r.top;
         real_SetWindowPos(g_hwnd, HWND_NOTOPMOST, work.left + ((work.right - work.left) - w) / 2,
-                          work.top + ((work.bottom - work.top) - h) / 2, w, h, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+                          work.top + ((work.bottom - work.top) - h) / 2, w, h,
+                          SWP_FRAMECHANGED | SWP_SHOWWINDOW | (g_test_input ? SWP_NOACTIVATE | SWP_NOZORDER : 0));
     } else {
         RECT m = mi.rcMonitor;
         SetWindowLongA(g_hwnd, GWL_STYLE, WS_POPUP | WS_VISIBLE);
         SetWindowLongA(g_hwnd, GWL_EXSTYLE, GetWindowLongA(g_hwnd, GWL_EXSTYLE) &
                        ~(WS_EX_TOPMOST | WS_EX_CLIENTEDGE | WS_EX_WINDOWEDGE | WS_EX_DLGMODALFRAME | WS_EX_STATICEDGE));
         real_SetWindowPos(g_hwnd, HWND_NOTOPMOST, m.left, m.top, m.right - m.left, m.bottom - m.top,
-                          SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+                          SWP_FRAMECHANGED | SWP_SHOWWINDOW | (g_test_input ? SWP_NOACTIVATE | SWP_NOZORDER : 0));
     }
     /* the game's child windows (the TDXDraw control) cover the whole form: they get the mouse */
     RECT rc;
@@ -682,8 +687,21 @@ static BOOL WINAPI my_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int
         log_debug("game SetWindowPos %p %d,%d %dx%d flags 0x%x: keeping our placement", h, x, y, cx, cy, flags);
         flags |= SWP_NOMOVE | SWP_NOSIZE;
     }
+    if (g_test_input) flags |= SWP_NOACTIVATE | SWP_NOZORDER;
     return real_SetWindowPos(h, after, x, y, cx, cy, flags);
 }
+
+static BOOL WINAPI my_ShowWindow(HWND h, int cmd)
+{
+    if (g_test_input && (cmd == SW_SHOW || cmd == SW_SHOWNORMAL || cmd == SW_RESTORE || cmd == SW_SHOWDEFAULT))
+        cmd = SW_SHOWNOACTIVATE;
+    else if (g_test_input && cmd == SW_SHOWMAXIMIZED)
+        cmd = SW_SHOWNA;
+    return real_ShowWindow(h, cmd);
+}
+
+static BOOL WINAPI my_SetForegroundWindow(HWND h) { return g_test_input ? TRUE : real_SetForegroundWindow(h); }
+static BOOL WINAPI my_BringWindowToTop(HWND h) { return g_test_input ? TRUE : real_BringWindowToTop(h); }
 
 static BOOL WINAPI my_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL repaint)
 {
@@ -847,12 +865,15 @@ void present_install_hooks(HMODULE mod)
     HOOK(mod, PeekMessageA);
     HOOK(mod, GetMessageA);
     HOOK(mod, GetAsyncKeyState);
+    HOOK(mod, ShowWindow);
+    HOOK(mod, SetForegroundWindow);
+    HOOK(mod, BringWindowToTop);
     /* the functions we call ourselves, whatever the modules import */
     HMODULE u = GetModuleHandleA("user32.dll");
 #define REAL(fn) if (!real_##fn) real_##fn = (void *)GetProcAddress(u, #fn)
     REAL(SetWindowPos); REAL(MoveWindow); REAL(GetCursorPos); REAL(SetCursorPos); REAL(ClipCursor);
     REAL(ScreenToClient); REAL(ClientToScreen); REAL(MapWindowPoints); REAL(GetClientRect); REAL(GetWindowRect);
     REAL(GetMessagePos); REAL(WindowFromPoint); REAL(GetSystemMetrics); REAL(PeekMessageA); REAL(GetMessageA);
-    REAL(GetAsyncKeyState);
+    REAL(GetAsyncKeyState); REAL(ShowWindow); REAL(SetForegroundWindow); REAL(BringWindowToTop);
 #undef REAL
 }

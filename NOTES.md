@@ -64,6 +64,7 @@ Patches (`game.c`, only for time stamp 0x3a8d5aab at image base 0x400000, origin
 | 0x488340 | `sub esp,0x214` → `mov eax,1; ret` | FUN_00488340 is the CD locator (every drive: `\readme.txt`, `\autorun.inf` ObjectKey, `BtnNum=11`): "disc found" |
 | 0x4fd3c8 | `cmp edx,0x17` → `cmp edx,0x11` | movie subtitles (FUN_004fd2c0): the lines are `SSSDDDtext` (start, duration in s); the timed reader FUN_004fc8e0 drops the code but is used only for languages 1, 4, 5, 0x17 (ENGLISH, CHINESEPRC, CHINESETAIWAN, ENGLISHUK); others get FUN_004fcf10, which shows the raw line. The Italian text has the codes too, so the original Italian game showed "015004In quel periodo...": ENGLISHUK (unused) becomes ITALIAN |
 | 0x569076 | `75` → `74` | the title screen: the Italian crack inverted this jump to make up for its failed CD check; with the check passing it must be the original `je`, or it goes to the credits |
+| 0x487a15 | `je` → nops | the main loop (0x4879e0) runs the game (FUN_00488d30) only while 0x6ec154 is set, by WM_ACTIVATE/WM_ACTIVATEAPP (FUN_004c8a00); otherwise `WaitMessage`. A window not activated at start stayed black for ever (CPU 0.2 s, log stopped after the registry reads): reproduced with the test window never activated, fixed by this patch. Found first in the Dragon Throne port |
 
 Frame pacing: the game Blts each whole frame to the primary surface with no wait (~13000 frames/s). The main menu
 counts idle frames (+0xf95 > 3000) before the attract mode (FUN_004e0c20(2): `fod.avi`, then the credits, screen

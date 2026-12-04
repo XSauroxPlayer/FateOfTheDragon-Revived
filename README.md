@@ -43,6 +43,8 @@ to a window and back. Keep the folder somewhere you can write to (not Program Fi
 - **Switching to other windows.** On losing the focus the game released its DirectDraw screen and minimized
   itself, and doing so during a movie crashed it. The emulated screen needs none of that: the game is no longer
   told and keeps running behind the other windows (Space pauses a battle).
+- **A black window at start.** The game only ran while its window was the active one: started behind another
+  window (a click elsewhere while it loads), it waited for ever. It now always runs.
 - **Italian subtitles.** The Italian movie subtitles carry their timing codes like the English ones
   (`015004In quel periodo...`), but the game only reads those codes in English and Chinese, so the Italian
   release showed them on screen. The Italian text now goes through the same timed subtitles.
@@ -111,7 +113,8 @@ pwsh -File tools/run_test.ps1 -Seconds 60 -Shots 5 -Language en -Events "1.5:Esc
 ```
 
 It refuses to start while `sanguo.exe` is running. Posted clicks drive the game's cursor and buttons
-(`TRG_TEST_INPUT=1`), so the real mouse and keyboard are never touched. Environment variables read by `ddraw.dll`:
+(`TRG_TEST_INPUT=1`), so the real mouse and keyboard are never touched, and the test window never takes the
+focus. Environment variables read by `ddraw.dll`:
 
 | Variable | Effect |
 | --- | --- |
@@ -121,7 +124,7 @@ It refuses to start while `sanguo.exe` is running. Posted clicks drive the game'
 | `TRG_LOG_LEVEL=n` | log level, overrides `[debug] log`; 2 adds screen update statistics every 2 s |
 | `TRG_LOG=path` | log file instead of `ddraw_log.txt` |
 | `TRG_SHOTS=n` | save the shown frame every n seconds in `shots\` (32-bit BMP) |
-| `TRG_TEST_INPUT=1` | the game's mouse follows posted messages only (test runs) |
+| `TRG_TEST_INPUT=1` | the game's mouse follows posted messages only, and its window is never activated (test runs) |
 
 ## License
 

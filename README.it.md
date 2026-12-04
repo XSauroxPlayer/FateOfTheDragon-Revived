@@ -47,6 +47,8 @@ nella cartella.
 - **Passare ad altre finestre.** Quando perdeva il focus il gioco rilasciava lo schermo DirectDraw e si riduceva a
   icona, e se succedeva durante un filmato andava in crash. Lo schermo emulato non ne ha bisogno: il gioco non viene
   più avvisato e continua dietro le altre finestre (Spazio mette in pausa una battaglia).
+- **Una finestra nera all'avvio.** Il gioco andava avanti solo mentre la sua finestra era quella attiva: avviato
+  dietro un'altra finestra (un clic altrove mentre carica), aspettava per sempre. Ora gira sempre.
 - **Sottotitoli italiani.** I sottotitoli italiani dei filmati hanno i codici di tempo come quelli inglesi
   (`015004In quel periodo...`), ma il gioco li legge solo in inglese e in cinese, così l'edizione italiana li
   mostrava sullo schermo. Ora il testo italiano passa per gli stessi sottotitoli a tempo.
@@ -115,7 +117,8 @@ pwsh -File tools/run_test.ps1 -Seconds 60 -Shots 5 -Language en -Events "1.5:Esc
 ```
 
 Non parte se `sanguo.exe` è già in esecuzione. I clic inviati muovono il cursore e i pulsanti del gioco
-(`TRG_TEST_INPUT=1`), quindi mouse e tastiera veri non vengono mai toccati. Le variabili d'ambiente lette da
+(`TRG_TEST_INPUT=1`), quindi mouse e tastiera veri non vengono mai toccati, e la finestra di prova non prende mai
+il fuoco. Le variabili d'ambiente lette da
 `ddraw.dll` sono nella tabella "Testing" del [README inglese](README.md#testing).
 
 ## Licenza
